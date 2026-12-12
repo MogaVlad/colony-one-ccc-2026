@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloudflight Coding Contest (mock) · {{SLUG}}</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f2f4f8; color: #1b2433; }
+  header { display: flex; gap: 24px; align-items: center; padding: 10px 20px; background: #13254d; color: #fff; }
+  header b { font-size: 18px; }
+  header .sp { flex: 1; }
+  main { padding: 12px 20px; }
+  iframe { width: 100%; height: 900px; border: 1px solid #c9d1e0; background: #fff; border-radius: 6px; }
+  #conn { font-size: 13px; opacity: .8; }
+</style>
+</head>
+<body>
+<header>
+  <b>Cloudflight Coding Contest</b>
+  <span>Contest <span id="contest">{{SLUG}}</span></span>
+  <span>Team <span id="team">mock-team</span> (<span id="user">{{USERNAME}}</span>)</span>
+  <span class="sp"></span>
+  <span>Progress <span id="score">–</span></span>
+  <span id="clock"></span>
+  <span id="conn">connecting…</span>
+</header>
+<main>
+  <p id="session-expired" role="alert" style="display:none;padding:10px 14px;background:#fdf0ef;border:1px solid #d99;border-radius:6px">
+    Your session has expired. <a id="relogin" href="/login">Sign in again</a>, then reload this page.</p>
+  <iframe id="game" title="Game Visualizer" src="{{GAME_ORIGIN}}/" sandbox="{{SANDBOX}}" allow="{{ALLOW}}"></iframe>
+</main>
+{{COOKIE_BANNER}}
+<script>
+(() => {
+  const GAME_ORIGIN = "{{GAME_ORIGIN}}";
+  const SLUG = "{{SLUG}}";
+  const iframe = document.getElementById("game");
+  let tokenMsg = null;
+
+  const xsrf = () => decodeURIComponent((document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/) || [])[1] || "");
+  const expired = document.getElementById("session-expired");
+  document.getElementById("relogin").href = "/login?returnUrl=" + encodeURIComponent(location.pathname);
+  const tokenReady = fetch("/api/game-token", {
+    method: "POST", headers: {"Content-Type": "application/json", "X-XSRF-TOKEN": xsrf()},
+    body: JSON.stringify({contestSlug: SLUG}),
+  }).then(r => {
+    if (r.status === 401) expired.style.display = "block";
+    return r.json();
+  }).then(j => {
+    tokenMsg = {
+      type: "ccc:auth-token", token: j.token, contestSlug: SLUG, contestStartMs: j.contestStartMs,
+      serverClockOffsetMs: j.serverTimeMs - Date.now(), contestDurationMinutes: j.contestDurationMinutes,
+      exitUrl: location.origin + "/exit",
+    };
+    tickClock();
+    return tokenMsg;
+  });
+
+  // Handshake seen on the real platform: the game posts ccc:auth-ready, the parent answers ccc:auth-token.
+  window.addEventListener("message", (e) => {
+    if (e.origin !== GAME_ORIGIN || !e.data) return;
+    if (e.data.type === "ccc:auth-ready") {
+      tokenReady.then(m => e.source.postMessage(m, GAME_ORIGIN));
+    }
+    if (e.data.type === "ccc:exit" && tokenMsg) location.href = tokenMsg.exitUrl;
+  });
+
+  function tickClock() {
+    if (!tokenMsg) return;
+    const end = tokenMsg.contestStartMs + tokenMsg.contestDurationMinutes * 60000;
+    const left = Math.max(0, end - (Date.now() + tokenMsg.serverClockOffsetMs));
+    const h = Math.floor(left / 3600000), m = Math.floor(left / 60000) % 60, s = Math.floor(left / 1000) % 60;
+    document.getElementById("clock").textContent = `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")} left`;
+  }
+  setInterval(tickClock, 1000);
+
+  // Session check like the real SPA's current-user call; shows a banner when the session is gone.
+  setInterval(async () => {
+    try {
+      const r = await fetch("/api/auth/current-user");
+      expired.style.display = r.status === 401 ? "block" : "none";
+    } catch (_) {}
+  }, 30000);
+
+  const es = new EventSource("/api/contests/scores/stream?contestSlug=" + encodeURIComponent(SLUG));
+  es.onopen = () => { document.getElementById("conn").textContent = "live"; };
+  es.onerror = () => { document.getElementById("conn").textContent = "reconnecting…"; };
+  es.onmessage = (e) => {
+    try {
+      const me = JSON.parse(e.data).scores[0];
+      document.getElementById("score").textContent = `${me.level - 1} levels passed`;
+    } catch (_) {}
+  };
+  const st = new EventSource("/api/contests/status/stream");
+  st.onmessage = () => {};
+})();
+</script>
+</body>
+</html>

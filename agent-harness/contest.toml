@@ -1,0 +1,129 @@
+# Contest configuration. Read by harness/config.py. Edit freely before the contest.
+
+[contest]
+name = "42nd DATA/AI CCC"
+start_utc = "2026-10-23T13:00:00Z"
+duration_min = 240
+portal = "https://codingcontest.org"
+# Contest slug used by the platform (from /api/editions/active). Fill at T0 if different.
+slug = "42nd-data-ai-ccc-5873"
+
+[browser]
+cdp_port = 9222
+# Dedicated profile: the human logs in here once. Kept outside the repo so `git clean` never wipes the login.
+profile_dir = "~/.ccc-browser"
+# Empty = Playwright's bundled Chromium. Alternative: "/usr/bin/brave-browser".
+binary = ""
+start_url = "https://codingcontest.org"
+# Headless by default: a headed window that is hidden or minimised renders 0 frames/s (Wayland), so every
+# Playwright click times out. `./ccc browser start --headed` overrides; watch it with `./ccc browser view`.
+headless = true
+
+[bridge]
+# Max size of a single captured response body (bytes).
+max_body_bytes = 300_000_000
+# Seconds between DOM snapshots of the game frame (only stored when the visible text changed).
+dom_poll_s = 3
+# Automatically download level files when a new level is detected.
+auto_download = true
+# Automatically run intake when level files land.
+auto_intake = true
+# Built-in adapter layers to switch off, e.g. ["generic"] to test the pilot path (never affects live_* adapters).
+disable_adapters = []
+
+[policy]
+# "auto" (default, the human wants full autonomy): uploads whatever passes the gate. "ask": confirm each upload.
+submit = "auto"
+# Margin required over a metric threshold before a candidate counts as gate-passed (fraction of the threshold).
+metric_margin = 0.05
+# Wrong-upload penalty in seconds. 2026-10-23, organizers on Discord: NO penalty for wrong submissions and no bonus for
+# uploading source; but submitting too often hits a rate limit that temporarily blocks the account from submitting.
+# 0 = free: autopilot submits the first valid
+# candidate at once (a wrong verdict is information). > 0: it waits up to min(this, 120) s for corroboration on
+# non-OPTIMIZE levels. Change at runtime with `./ccc policy penalty <s>` (run/policy.json), no git edit.
+wrong_penalty_s = 0
+# Submit rate (the organizers' account-level rate limit): the same file at most once per min_resubmit_s, at most
+# max_submits_per_min file uploads per minute; any rate-limit reply backs off every submit (submit.rate_limited).
+min_resubmit_s = 30
+max_submits_per_min = 20
+# OPTIMIZE upload queue (autopilot): at most one batch per level every upload_every_s; the platform keeps each file's
+# best upload (human, 2026-10-23), so a batch carries the best valid output per file known at send time (cand/* gates +
+# levels/lN/pool/). Runtime: `./ccc policy set upload_every_s <s>`.
+upload_every_s = 30
+# probe uploads (ML-scored OPTIMIZE: hidden labels, check.py validates only, no SCORE=): each batch also carries at most
+# one never-uploaded valid output per file whose last upload is >= probe_every_s ago; the website is the judge.
+# 0 = probes off. Runtime: `./ccc policy set probe_every_s <s>`.
+probe_every_s = 120
+
+[workers]
+launcher = "claude"
+tab_label = "ccc-workers"
+# [name, model, effort] or [name, model, effort, launcher]. Model names pass through as given (e.g. "fable").
+roster = [
+  ["w1-forensics", "opus", "high"],
+  ["w2-fast", "opus", "medium"],
+  ["w3-model", "fable", "high"],
+  ["w4-detective", "fable", "high"],
+  ["w5-judge", "opus", "high"],
+  # w6-codex (GPT via codex CLI) is integrated but DISABLED by the human's decision (2026-10-22).
+]
+
+[orchestrator]
+launcher = "claude"
+model = "opus"
+effort = "high"
+
+[pilot]
+# Browser agent: the only Claude session with direct browser control (Playwright MCP over CDP :9222).
+# The orchestrator dispatches it when a scripted bridge capability fails or the site/game changes.
+launcher = "claude"
+model = "opus"
+effort = "high"
+mcp_package = "@playwright/mcp@0.0.83"
+
+[burst]
+# ./ccc burst: headless explorers x1..x6 (one approach each) on hard levels. On the LAST `last_levels` levels
+# (game-info levelsInfo.count) the orchestrator bursts `explorers_last_levels` explorers at once; autopilot launches
+# the default matrix itself when no burst exists `fallback_after_s` after level.ready. Explorer
+# scopes get [limits] worker_mem; their ./ccc run solvers solver_mem.
+model = "fable"
+effort = "high"              # A/B on an insight level: high solved it in 1.5 min, max in 5.6 min, same answer
+deep_explorers = 2           # the last 2 solving explorers of each burst think at deep_effort
+matrix = "auto"              # explorer approach set: auto (THRESHOLD → data/ML, EXACT → exact, OPTIMIZE/answers many → search) | data | exact | search
+improve_after_pass = true    # scored FINAL level: explorers keep improving after the pass, autopilot submits strict improvements
+deep_effort = "max"
+explorers_last_levels = 6   # max 6 (the 6th default approach is the per-case portfolio); the FINAL scored level uses [final]
+last_levels = 2
+minutes = 120
+launcher = "claude"
+fallback_after_s = 180
+max_relaunches_per_explorer = 4   # last levels: an explorer that ends before the level passes restarts with the next approach
+boost = true                      # last levels: autopilot relaunches boost_agents once per level (./ccc relaunch)
+boost_agents = { "w2-fast" = "fable/high" }   # "model/effort"; "/max" keeps the model; others keep their roster
+
+[final]
+# The game's LAST level when it is scored (optimization / OPTIMIZE): portfolio mode (harness/orch/final.py). Ranking is
+# level > score > time, so from here only the score counts: everyone optimises independently with a different method,
+# the orchestrator coordinates from levels/lN/board.md, agents drop improvements into levels/lN/pool/<agent>/.
+enabled = true
+explorers = 4            # solving explorers: x1 EXPLOIT (improves the pool's best), x2-x4 EXPLORE (own method)
+bound_agent = true       # + one LIMIT explorer: the theoretical limit per file (prompts/roles/bound.md, levels/lN/bound/)
+bound_effort = "high"
+max_relaunches = 12      # per explorer on the final level (an explorer that ends restarts with its slot kind)
+board_every_s = 60       # levels/lN/board.md refresh (autopilot)
+cores_per_run = 4        # threads per ./ccc run on the final level (16 threads shared by every agent; ccckit.par)
+
+[limits]
+# Memory containment (2026-10-22: one runaway solver pushed the herdr unit to 25 GB and systemd's OOMPolicy=stop
+# killed every pane). Each agent runs in its own systemd --user scope with these caps and OOMPolicy=continue, so a
+# runaway process is killed alone. Machine: 30 GB RAM.
+worker_mem = "6G"
+model_mem = "8G"      # w3-model (heavier ML)
+orch_mem = "3G"
+pilot_mem = "3G"
+browser_mem = "4G"
+solver_mem = "4G"     # per ./ccc run solver process; supervise's memguard protects the machine
+swap_max = "1G"
+# machine-wide guard (supervise, every 2 s): MemAvailable below this → kill -9 the largest non-claude process in a
+# ccc-agent-* / ccc-solve-* scope (a solver or experiment), one kill per 5 s; the caps above add up to more than the RAM
+guard_min_available = "2500M"

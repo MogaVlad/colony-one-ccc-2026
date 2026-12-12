@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weather Watch</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; color: #1b2433; background: #fff; }
+  .game-header { display: flex; gap: 10px; align-items: center; padding: 8px 16px; background: #eef2f8; border-bottom: 1px solid #d6dbe6; flex-wrap: wrap; }
+  .game-header .brand { font-weight: 700; margin-right: 12px; }
+  .level-tab { padding: 5px 12px; border: 1px solid #b9c3d6; border-radius: 14px; background: #fff; cursor: pointer; }
+  .level-tab.active { background: #13254d; color: #fff; border-color: #13254d; }
+  .header-btn { padding: 6px 12px; cursor: pointer; }
+  .sp { flex: 1; }
+  #cooldown { font-weight: 700; color: #8a5a00; letter-spacing: .05em; }
+  #auth { color: #8a5a00; padding: 16px; }
+  main { padding: 14px 20px; }
+  h1 { margin: 0 0 6px; font-size: 24px; }
+  #intro { max-width: 860px; line-height: 1.45; }
+  #field-note { font-style: italic; color: #2e5d2e; }
+  #banner { font-weight: 700; color: #13254d; }
+  canvas { display: block; margin: 10px 0; border: 1px solid #d6dbe6; border-radius: 4px; }
+  .dropzone { display: block; max-width: 820px; padding: 18px; border: 2px dashed #9fb0cc; border-radius: 8px; text-align: center; color: #4a5a78; cursor: pointer; }
+  .dropzone.over { background: #eef4ff; }
+  .file-row { display: flex; gap: 12px; align-items: center; margin: 6px 0; max-width: 860px; }
+  .file-row .file-id { width: 90px; font-family: monospace; font-weight: 700; }
+  .file-row .file-name { width: 230px; font-family: monospace; font-size: 13px; color: #555; overflow: hidden; text-overflow: ellipsis; }
+  .file-row .file-status { width: 160px; }
+  .file-row .file-msg { font-size: 13px; color: #555; }
+  .st-correct, .st-passed { color: #1b7f2a; } .st-incorrect { color: #a42a1d; } .st-cooldown { color: #8a5a00; }
+  .verdict { border: 1px solid #ccd; border-radius: 6px; padding: 6px 14px; margin-top: 10px; max-width: 860px; }
+  .verdict.correct { background: #eef9ef; border-color: #8c8; }
+  .verdict.wrong { background: #fdf0ef; border-color: #d99; }
+  .case.ok { color: #1b7f2a; } .case.fail { color: #a42a1d; }
+  .feed { margin-top: 18px; max-width: 860px; font-size: 13px; }
+  .feed h3 { font-size: 12px; letter-spacing: .08em; color: #667; }
+  .feed li { font-family: monospace; }
+  .sandbox-frame { width: 100%; max-width: 920px; height: 900px; border: 1px solid #ccd3e0; }
+  .hidden { display: none !important; }
+  .p-dialog-mask { position: fixed; inset: 0; z-index: 1100; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; }
+  .p-dialog { background: #fff; border-radius: 8px; width: min(640px, 92vw); box-shadow: 0 10px 40px rgba(0,0,0,.35); }
+  .p-dialog-header { padding: 14px 18px; font-size: 18px; font-weight: 700; border-bottom: 1px solid #e3e7ef; }
+  .p-dialog-content { padding: 12px 18px; line-height: 1.45; }
+  .p-dialog-footer { padding: 10px 18px; text-align: right; border-top: 1px solid #e3e7ef; }
+  .answer-slot { display: flex; gap: 12px; align-items: center; margin: 6px 0; }
+  .result { border-left: 4px solid #999; padding: 4px 12px; margin: 8px 0; max-width: 860px; }
+  .result.ok { border-color: #1b7f2a; } .result.bad { border-color: #a42a1d; }
+  #answers { margin-top: 16px; max-width: 860px; } #answers summary { cursor: pointer; font-weight: 700; }
+  .level-tools { display: flex; gap: 8px; margin: 4px 0 8px; }
+  .tool-btn { padding: 5px 12px; cursor: pointer; }
+  .danger-btn { padding: 5px 12px; cursor: pointer; background: #a42a1d; color: #fff; border: 1px solid #7d1f15; border-radius: 4px; }
+  #panel-tabs { display: flex; gap: 4px; border-bottom: 1px solid #d6dbe6; margin: 6px 0 8px; max-width: 860px; }
+  .panel-tab { padding: 5px 14px; border: 1px solid #d6dbe6; border-bottom: none; background: #f6f8fc; cursor: pointer; border-radius: 6px 6px 0 0; }
+  .panel-tab.active { background: #fff; font-weight: 700; }
+  #hints-panel { max-width: 860px; padding: 4px 12px; border-left: 4px solid #13254d; background: #f6f8fc; }
+  #hints-panel h3 { margin: 4px 0; font-size: 15px; }
+  .p-dialog-header { display: flex; justify-content: space-between; align-items: center; }
+  .p-dialog-header-close { border: none; background: none; font-size: 22px; line-height: 1; cursor: pointer; }
+  #hunt-canvas { display: block; margin: 8px 0; border: 1px solid #d6dbe6; border-radius: 4px; }
+  .hunt-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .hunt-btn, #hunt-reset { padding: 6px 14px; cursor: pointer; }
+  #hunt-note { color: #8a5a00; font-size: 13px; }
+  #hunt-grid { border-collapse: collapse; font-family: monospace; font-size: 11px; }
+  #hunt-grid td { width: 20px; height: 20px; text-align: center; border: 1px solid #e3e7ef; }
+  #hunt-grid td.rock { background: #6b6f78; } #hunt-grid td.path { background: #dde9fb; }
+  #hunt-grid td.found { background: #2ca02c; color: #fff; } #hunt-grid td.here { outline: 2px solid #d62728; }
+  #hunt-log { font-family: monospace; font-size: 12px; }
+  #leaderboard table { border-collapse: collapse; } #leaderboard td, #leaderboard th { padding: 2px 10px; border-bottom: 1px solid #eee; }
+</style>
+</head>
+<body>
+<p id="auth">Waiting for the CCC platform…</p>
+<p id="game-expired" role="alert" class="hidden" style="margin:8px 16px;padding:10px 14px;background:#fdf0ef;border:1px solid #d99;border-radius:6px">
+  Session expired (401). Sign in again on the platform and reload the page.</p>
+<div id="app" class="hidden">
+  <div class="game-header">
+    <span class="brand">Weather Watch</span>
+    <span id="tabs" role="tablist" aria-label="Levels"></span>
+    <span class="sp"></span>
+    <span id="cooldown"></span>
+    <span id="dl-slot"></span>
+    <button id="howto-open" class="header-btn" type="button"><span class="header-btn-label">How to Play</span></button>
+    <button id="lb-toggle" class="header-btn" type="button">LEADERBOARD HIDDEN · Show</button>
+  </div>
+  <main>
+    <div id="leaderboard" class="hidden"></div>
+    <section id="level-panel" role="tabpanel">
+    <h1 id="level-title"></h1>
+    <div class="level-tools">
+      <button type="button" id="rules-open" class="tool-btn">Rules</button>
+      <button type="button" id="reset-level" class="danger-btn">Reset level</button>
+    </div>
+    <p id="banner"></p>
+    <div id="panel-tabs" role="tablist" aria-label="Level sections">
+      <button type="button" role="tab" id="ptab-overview" class="panel-tab active" aria-selected="true">Overview</button>
+      <button type="button" role="tab" id="ptab-hints" class="panel-tab" aria-selected="false">Hints</button>
+    </div>
+    <div id="overview" role="tabpanel" aria-labelledby="ptab-overview">
+      <div id="intro"></div>
+      <p id="field-note"></p>
+    </div>
+    <div id="hints-slot"></div>
+    <canvas id="viz" width="720" height="150"></canvas>
+    <section id="hunt" class="hidden" aria-label="Plateau">
+      <p id="hunt-status" role="status"></p>
+      <div class="hunt-controls">
+        <button type="button" class="hunt-btn" data-move="N">North</button>
+        <button type="button" class="hunt-btn" data-move="W">West</button>
+        <button type="button" class="hunt-btn" data-move="E">East</button>
+        <button type="button" class="hunt-btn" data-move="S">South</button>
+        <button type="button" class="hunt-btn" data-move="probe">Probe</button>
+        <button type="button" id="hunt-reset">New trip</button>
+        <span id="hunt-note" aria-live="polite"></span>
+      </div>
+      <canvas id="hunt-canvas" width="600" height="400"></canvas>
+      <table id="hunt-grid" aria-label="Plateau grid"></table>
+      <ol id="hunt-log"></ol>
+    </section>
+    <h2>Submit</h2>
+    <label class="dropzone" id="dropzone">Drop your output files here (out_level-N_&lt;fileId&gt;.txt) or click to choose.
+      They are assigned by filename and evaluated automatically.
+      <input id="drop-input" type="file" multiple accept=".txt,text/plain" style="display:none">
+    </label>
+    <div id="files"></div>
+    <section id="verdict" aria-live="polite"></section>
+    <section id="sandbox" class="hidden">
+      <h2>Sandbox</h2>
+      <p>Show file <select id="sb-file"></select> <a id="sb-open" href="#" target="_blank" rel="noopener">Open in new tab</a></p>
+      <iframe class="sandbox-frame" title="Level sandbox"></iframe>
+    </section>
+    </section>
+    <div class="feed"><h3>TEAM SUBMISSIONS · LIVE DURING CONTEST</h3><ol id="feed"></ol></div>
+  </main>
+</div>
+<div id="howto" class="p-dialog-mask p-overlay-mask hidden">
+  <div class="p-dialog p-component" role="dialog" aria-modal="true" aria-labelledby="howto-title">
+    <div class="p-dialog-header"><span class="p-dialog-title" id="howto-title">How to Play</span></div>
+    <div class="p-dialog-content">
+      <p>Each level comes with a statement (PDF) and input files. Download them with <b>Download Level N</b>.</p>
+      <p>For every input <code>in_level-N_&lt;fileId&gt;.txt</code> upload an output <code>out_level-N_&lt;fileId&gt;.txt</code>.
+        Drop several files at once: the last number in a filename picks the file it belongs to.</p>
+      <p>The example file is not scored. When every scored file of a level is correct, the next level unlocks.
+        Each file has a short cooldown between submissions.</p>
+    </div>
+    <div class="p-dialog-footer"><button type="button" class="p-button p-component" id="howto-close"><span class="p-button-label">Close</span></button></div>
+  </div>
+</div>
+<script>window.__MOCK__ = {portalOrigin: "{{PORTAL_ORIGIN}}", variant: "{{VARIANT}}", content: {{CONTENT}},
+  texts: {{TEXTS}}};</script>
+<script src="/assets/index-mock.js"></script>
+</body>
+</html>

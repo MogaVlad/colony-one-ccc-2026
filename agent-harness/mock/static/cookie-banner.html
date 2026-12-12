@@ -1,0 +1,14 @@
+<div id="cookie-mask" style="position:fixed;inset:0;z-index:10000;background:rgba(10,20,40,.45);display:flex;align-items:flex-end;justify-content:center">
+  <div role="dialog" aria-label="Cookie consent" aria-modal="true" style="background:#fff;max-width:760px;width:100%;margin:0 0 24px;padding:18px 22px;border-radius:8px;box-shadow:0 6px 30px rgba(0,0,0,.3);font-family:system-ui,sans-serif">
+    <h2 style="margin:0 0 6px;font-size:18px">We value your privacy</h2>
+    <p style="margin:0 0 12px">We use cookies to run the contest platform and, with your consent, third-party cookies for analytics.</p>
+    <button type="button" data-consent="all" style="padding:8px 14px">Accept all cookies</button>
+    <button type="button" data-consent="essential" style="padding:8px 14px">Block third-party cookies</button>
+  </div>
+</div>
+<script>
+document.querySelectorAll("#cookie-mask [data-consent]").forEach(b => b.addEventListener("click", () => {
+  document.cookie = "ccc_consent=" + b.dataset.consent + "; path=/; max-age=31536000; SameSite=Lax";
+  document.getElementById("cookie-mask").remove();
+}));
+</script>

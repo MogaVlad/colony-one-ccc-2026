@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weather Watch · Level 3 sandbox</title>
+<style>
+  body { margin: 0; padding: 12px 16px; font-family: system-ui, sans-serif; color: #1b2433; background: #fbfcfe; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .fields { display: flex; gap: 12px; }
+  .fields label { flex: 1; font-size: 13px; }
+  textarea { width: 100%; height: 90px; font-family: monospace; font-size: 11px; }
+  canvas { border: 1px solid #ccd3e0; background: #fff; margin-top: 8px; }
+  #legend span { margin-right: 14px; font-size: 13px; }
+  #feedback { margin-top: 6px; font-size: 14px; }
+  #stats { font-size: 13px; }
+  .warn { color: #a42a1d; }
+</style>
+</head>
+<body>
+<h1>Station climates: sandbox</h1>
+<div class="fields">
+  <label>Input<textarea data-ccc-input id="input" placeholder="paste in_level-3_*.txt"></textarea></label>
+  <label>Solution<textarea data-ccc-solution id="solution" placeholder="paste id,label lines"></textarea></label>
+</div>
+<p><button id="render" type="button">Render</button> <span id="stats"></span></p>
+<div id="legend"></div>
+<canvas id="plot" width="860" height="520"></canvas>
+<div id="feedback"></div>
+<script>
+(() => {
+  const COL = {coastal: "#1f77b4", desert: "#ff7f0e", alpine: "#9467bd", forest: "#2ca02c"};
+  const $ = (id) => document.getElementById(id);
+  $("legend").innerHTML = Object.entries(COL).map(([k, c]) => `<span style="color:${c}">● ${k}</span>`).join("")
+    + '<span style="color:#aaa">● labelled (training)</span><span class="warn">□ above 2000 m but not alpine</span>';
+
+  function render() {
+    const lines = $("input").value.trim().split(/\r?\n/);
+    const rows = lines.slice(1).map(l => l.split(",")).filter(r => r.length >= 6);
+    const sol = {};
+    for (const l of $("solution").value.trim().split(/\r?\n/)) {
+      const [id, lab] = l.split(",").map(s => (s || "").trim());
+      if (id) sol[id] = lab;
+    }
+    const cv = $("plot"), c = cv.getContext("2d");
+    c.clearRect(0, 0, cv.width, cv.height);
+    c.fillStyle = "#555"; c.font = "12px sans-serif";
+    c.fillText("temp_mean →", cv.width - 90, cv.height - 6);
+    c.save(); c.translate(12, 90); c.rotate(-Math.PI / 2); c.fillText("altitude_m →", 0, 0); c.restore();
+    const X = (t) => 30 + (t + 15) / 60 * (cv.width - 50), Y = (a) => cv.height - 20 - a / 4000 * (cv.height - 40);
+    c.strokeStyle = "#e3b4ae"; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(30, Y(2000)); c.lineTo(cv.width, Y(2000)); c.stroke();
+    c.setLineDash([]);
+    let shown = 0, warn = 0;
+    const counts = {};
+    for (const r of rows) {
+      const id = r[0], t = parseFloat(r[1]), a = parseFloat(r[3]), lab = (r[6] || "").trim();
+      const pred = sol[id];
+      if (lab) { c.fillStyle = "#cfd3da"; c.fillRect(X(t), Y(a), 2, 2); continue; }
+      if (pred === undefined) { c.strokeStyle = "#000"; c.strokeRect(X(t) - 2, Y(a) - 2, 4, 4); continue; }
+      shown++; counts[pred] = (counts[pred] || 0) + 1;
+      c.fillStyle = COL[pred] || "#000"; c.beginPath(); c.arc(X(t), Y(a), 3, 0, 7); c.fill();
+      if (a > 2000 && pred !== "alpine") { warn++; c.strokeStyle = "#d62728"; c.strokeRect(X(t) - 5, Y(a) - 5, 10, 10); }
+    }
+    $("stats").textContent = `${rows.length} rows, ${shown} predictions shown; ` +
+      Object.entries(counts).map(([k, v]) => `${k} ${v}`).join(", ") + (warn ? `; ${warn} high stations not alpine` : "");
+  }
+
+  $("render").onclick = render;
+  window.addEventListener("message", (e) => {
+    const d = e.data;
+    if (!d || typeof d !== "object" || !("input" in d || "solution" in d)) return;
+    if (typeof d.input === "string") $("input").value = d.input;
+    if (typeof d.solution === "string") $("solution").value = d.solution;
+    const f = d.feedback;
+    $("feedback").textContent = f ? `${f.caseState || ""} ${f.message || ""}` +
+      (f.errorLine != null ? ` (line ${f.errorLine})` : "") + (f.score != null ? ` score ${f.score}` : "") : "";
+    render();
+  });
+  (window.parent !== window ? window.parent : window).postMessage({type: "ccc:sandbox-ready"}, "*");
+})();
+</script>
+</body>
+</html>

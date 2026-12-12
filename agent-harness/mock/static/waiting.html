@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cloudflight Coding Contest (mock) · {{SLUG}}</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f2f4f8; color: #1b2433; }
+  header { display: flex; gap: 24px; padding: 10px 20px; background: #13254d; color: #fff; }
+  main { padding: 60px 20px; text-align: center; }
+  #countdown { font-size: 48px; font-weight: 700; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<header><b>Cloudflight Coding Contest</b><span>Contest {{SLUG}}</span><span>Team mock-team ({{USERNAME}})</span></header>
+<main>
+  <h1 id="contest-status">The contest has not started yet</h1>
+  <p>Registration is open. The game opens here automatically at the start.</p>
+  <p>Starts in</p>
+  <div id="countdown">–</div>
+</main>
+{{COOKIE_BANNER}}
+<script>
+(() => {
+  let startMs = {{START_MS}}, offset = 0;
+  function tick() {
+    const left = Math.max(0, startMs - (Date.now() + offset));
+    const h = Math.floor(left / 3600000), m = Math.floor(left / 60000) % 60, s = Math.floor(left / 1000) % 60;
+    document.getElementById("countdown").textContent =
+      `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+  }
+  async function poll() {
+    try {
+      const c = await (await fetch("/api/contests/{{SLUG}}")).json();
+      startMs = c.startMs; offset = c.serverTimeMs - Date.now();
+      if (c.status !== "OPEN_REGISTRATION" && c.gameBaseUrl) { location.reload(); return; }
+    } catch (_) {}
+  }
+  setInterval(tick, 250);
+  setInterval(poll, 2000);
+  tick(); poll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+[project]
+name = "ccc26"
+version = "0.1.0"
+description = "CCC 2026 Data/AI contest harness: browser bridge, level intake, agent orchestration"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "playwright",
+  "pymupdf",
+  "numpy",
+  "pandas",
+  "pyarrow",
+  "scipy",
+  "scikit-learn",
+  "lightgbm",
+  "xgboost",
+  "statsmodels",
+  "matplotlib",
+  "networkx",
+  "pillow",
+  "opencv-python-headless",
+  "scikit-image",
+  "joblib",
+  "tqdm",
+  "rapidfuzz",
+  "ortools",
+  "numba",
+]
+
+[tool.uv]
+package = false

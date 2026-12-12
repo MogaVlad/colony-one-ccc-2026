@@ -1,0 +1,100 @@
+{
+ "id": "ccc-2025.11-ai-birds",
+ "edition": "41",
+ "name": "Migratory Birds",
+ "tags": [
+  "CCC41",
+  "ai",
+  "data",
+  "levels"
+ ],
+ "description": "Predict and classify migrating birds with machine learning",
+ "levelsInfo": {
+  "count": 6,
+  "levels": [
+   {
+    "optimization": false,
+    "sandbox": false,
+    "scoreDirection": "LOWER_IS_BETTER",
+    "inputFiles": [
+     "0-example",
+     "1-a",
+     "2-b",
+     "3-c",
+     "4-d",
+     "5-e"
+    ],
+    "unscoredFiles": [
+     "0-example"
+    ]
+   },
+   {
+    "optimization": false,
+    "sandbox": false,
+    "scoreDirection": "LOWER_IS_BETTER",
+    "inputFiles": [
+     "0-example",
+     "1-a",
+     "2-b",
+     "3-c"
+    ],
+    "unscoredFiles": [
+     "0-example"
+    ]
+   },
+   {
+    "optimization": false,
+    "sandbox": false,
+    "scoreDirection": "LOWER_IS_BETTER",
+    "inputFiles": [
+     "0-example",
+     "1-a",
+     "2-b",
+     "3-c"
+    ],
+    "unscoredFiles": [
+     "0-example"
+    ]
+   },
+   {
+    "optimization": false,
+    "sandbox": false,
+    "scoreDirection": "LOWER_IS_BETTER",
+    "inputFiles": [
+     "0-example",
+     "1-main"
+    ],
+    "unscoredFiles": [
+     "0-example"
+    ]
+   },
+   {
+    "optimization": false,
+    "sandbox": false,
+    "scoreDirection": "LOWER_IS_BETTER",
+    "inputFiles": [
+     "1-main"
+    ]
+   },
+   {
+    "optimization": false,
+    "sandbox": false,
+    "scoreDirection": "LOWER_IS_BETTER",
+    "inputFiles": [
+     "1-main"
+    ]
+   }
+  ]
+ },
+ "dev": false,
+ "versions": {
+  "base": {
+   "version": "0.36.0",
+   "commit": "48090eb3"
+  },
+  "game": {
+   "version": "1.0.0-rc18",
+   "commit": "34d86055"
+  }
+ }
+}

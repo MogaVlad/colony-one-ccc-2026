@@ -1,0 +1,8 @@
+.venv/
+run/
+archive/
+fixtures/
+levels/
+STATE.md
+inbox/*
+!inbox/.keep

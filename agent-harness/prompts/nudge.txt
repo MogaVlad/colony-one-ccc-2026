@@ -1,0 +1,7 @@
+# One-line herdr messages sent by ./ccc dispatch (harness/orch/level.py NUDGE). Reference only.
+task       Level {N}: read levels/lN/tasks/<worker>.md and do it now.
+repair     Level {N}: judge said WRONG. Read levels/lN/tasks/<worker>.repair<K>.md now; it replaces your current task.
+flip       Level {N}: read levels/lN/tasks/<worker>.flip<K>.md now; it replaces your current task.
+adjudicate Level {N}: read levels/lN/tasks/<worker>.adjudicate<K>.md and answer within 3 minutes.
+wrapup     Level {N} accepted. Read levels/lN/tasks/<worker>.wrapup.md.
+warmup     Read CLAUDE.md and STATE.md, then reply with exactly: READY <worker>   (./ccc up --warmup)

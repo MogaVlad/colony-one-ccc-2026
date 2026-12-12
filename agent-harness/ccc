@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# CCC 2026 harness entry point. Usage: ./ccc <command> [...]; ./ccc --help
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "$ROOT" && exec "$ROOT/.venv/bin/python" -m harness.cli "$@"

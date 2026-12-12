@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sign in · Cloudflight Coding Contest (mock)</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f2f4f8; color: #1b2433; }
+  header { padding: 10px 20px; background: #13254d; color: #fff; }
+  main { display: flex; justify-content: center; padding-top: 60px; }
+  form { background: #fff; padding: 24px 28px; border-radius: 8px; box-shadow: 0 4px 18px rgba(0,0,0,.08); width: 340px; }
+  label { display: block; margin: 10px 0 4px; font-size: 14px; }
+  input { width: 100%; box-sizing: border-box; padding: 8px; font-size: 15px; }
+  button { margin-top: 16px; width: 100%; padding: 10px; font-size: 15px; }
+  #error { color: #a42a1d; min-height: 1.2em; font-size: 14px; }
+</style>
+</head>
+<body>
+<header><b>Cloudflight Coding Contest</b></header>
+<main>
+  <form id="signin" autocomplete="on">
+    <h1 style="font-size:22px;margin:0 0 6px">Sign in</h1>
+    <p style="margin:0 0 8px;font-size:13px;color:#667">Mock platform: any username and password work.</p>
+    <label for="signinUsername">Username or email</label>
+    <input id="signinUsername" name="signinUsername" type="text" autocomplete="username" required>
+    <label for="signinPassword">Password</label>
+    <input id="signinPassword" name="signinPassword" type="password" autocomplete="current-password" required>
+    <button type="submit">Sign in</button>
+    <p id="error" role="alert"></p>
+  </form>
+</main>
+{{COOKIE_BANNER}}
+<script>
+const xsrf = () => decodeURIComponent((document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/) || [])[1] || "");
+document.getElementById("signin").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const r = await fetch("/api/auth/login", {
+    method: "POST", headers: {"Content-Type": "application/json", "X-XSRF-TOKEN": xsrf()},
+    body: JSON.stringify({username: document.getElementById("signinUsername").value,
+                          password: document.getElementById("signinPassword").value}),
+  });
+  if (!r.ok) {
+    document.getElementById("error").textContent = r.status === 401 ? "Wrong username or password." : "Sign-in failed (" + r.status + ")";
+    return;
+  }
+  const back = new URLSearchParams(location.search).get("returnUrl");
+  location.href = back && back.startsWith("/") ? back : "/";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Weather Watch · Lost Logger sandbox</title>
+<style>
+  body { margin: 0; padding: 12px 16px; font-family: system-ui, sans-serif; color: #1b2433; background: #fbfcfe; }
+  h1 { font-size: 20px; margin: 0 0 8px; }
+  .fields { display: flex; gap: 12px; }
+  .fields label { flex: 1; font-size: 13px; }
+  textarea { width: 100%; height: 110px; font-family: monospace; font-size: 11px; }
+  canvas { border: 1px solid #ccd3e0; background: #fff; margin-top: 8px; display: block; }
+  #grid { border-collapse: collapse; margin-top: 8px; font-family: monospace; font-size: 11px; }
+  #grid td { width: 22px; height: 22px; text-align: center; border: 1px solid #e3e7ef; }
+  #grid td.rock { background: #6b6f78; } #grid td.path { background: #dde9fb; }
+  #grid td.here { outline: 2px solid #13254d; } #grid td.cand { background: #fff2c6; }
+  #grid td.answer { background: #ffd2cc; } #grid td.logger { background: #c9f0cf; }
+  #stats, #feedback, #help { font-size: 13px; }
+  .warn { color: #a42a1d; }
+</style>
+</head>
+<body>
+<h1>The lost logger: sandbox</h1>
+<p id="help">Input: a world file (<code>in_level-3_*.txt</code>). Solution: either an answer <code>x y</code>, or a plan of
+  actions <code>N S E W probe</code> (whitespace or commas). Write <code>probe 7</code> to enter a reading you saw in the
+  game; the cells that fit every reading are highlighted. Nothing here talks to the game.</p>
+<div class="fields">
+  <label>Input<textarea data-ccc-input id="input" placeholder="paste in_level-3_1-world.txt"></textarea></label>
+  <label>Solution<textarea data-ccc-solution id="solution" placeholder="E E N probe 5 ...  or  x y"></textarea></label>
+</div>
+<p><button id="render" type="button">Render</button> <span id="stats"></span></p>
+<canvas id="plot" width="600" height="400"></canvas>
+<table id="grid" aria-label="World grid"></table>
+<div id="feedback"></div>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const MOVES = {N: [0, -1], S: [0, 1], E: [1, 0], W: [-1, 0]};
+
+  function parseWorld(text) {
+    const lines = text.split(/\r?\n/);
+    const kv = {}; let rows = [];
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i].trim();
+      if (!ln || ln.startsWith("#")) continue;
+      if (ln === "map") { rows = lines.slice(i + 1, i + 1 + parseInt(kv.height, 10)).map(r => r.trim()); i += rows.length; continue; }
+      if (ln === "transcript") break;
+      const [k, ...v] = ln.split(/\s+/); kv[k] = v.join(" ");
+    }
+    const w = parseInt(kv.width, 10), h = parseInt(kv.height, 10);
+    if (!(w > 0 && h > 0) || rows.length !== h) return null;
+    const rocks = new Set(); let treasure = null;
+    rows.forEach((r, y) => [...r].forEach((ch, x) => {
+      if (ch === "#") rocks.add(x + "," + y);
+      if (ch === "T") treasure = [x, y];
+    }));
+    const st = (kv.start || "0 0").split(/\s+/).map(Number);
+    return {w, h, rocks, start: st, max: parseInt(kv.max_actions || "0", 10), treasure};
+  }
+
+  function parseSolution(text) {
+    const t = text.trim();
+    if (/^\(?\s*-?\d+\s*[, ]\s*-?\d+\s*\)?$/.test(t)) return {answer: t.match(/-?\d+/g).map(Number)};
+    const toks = t.split(/[\s,]+/).filter(Boolean), plan = [];
+    for (let i = 0; i < toks.length; i++) {
+      const k = toks[i].toLowerCase();
+      if (k === "probe") {
+        const nxt = toks[i + 1];
+        if (nxt !== undefined && /^\d+$/.test(nxt)) { plan.push({a: "probe", reading: parseInt(nxt, 10)}); i++; }
+        else plan.push({a: "probe"});
+      } else if (MOVES[k.toUpperCase()]) plan.push({a: k.toUpperCase()});
+      else return {error: `unknown action '${toks[i]}'`};
+    }
+    return {plan};
+  }
+
+  function render() {
+    const W = parseWorld($("input").value), cv = $("plot"), c = cv.getContext("2d");
+    c.clearRect(0, 0, cv.width, cv.height);
+    $("grid").textContent = "";
+    if (!W) { $("stats").textContent = "no world file in the input"; return; }
+    const sol = parseSolution($("solution").value);
+    const open = (x, y) => x >= 0 && y >= 0 && x < W.w && y < W.h && !W.rocks.has(x + "," + y);
+    let pos = W.start.slice(), used = 0, blocked = 0;
+    const path = [pos.slice()], readings = [];
+    for (const st of sol.plan || []) {
+      used++;
+      if (st.a === "probe") {
+        const d = W.treasure ? Math.abs(pos[0] - W.treasure[0]) + Math.abs(pos[1] - W.treasure[1]) : st.reading;
+        readings.push({x: pos[0], y: pos[1], d});
+        continue;
+      }
+      const [dx, dy] = MOVES[st.a], nx = pos[0] + dx, ny = pos[1] + dy;
+      if (open(nx, ny)) { pos = [nx, ny]; path.push(pos.slice()); } else blocked++;
+    }
+    const known = readings.filter(r => r.d !== undefined);
+    const cands = [];
+    for (let y = 0; y < W.h; y++) for (let x = 0; x < W.w; x++)
+      if (open(x, y) && known.every(r => Math.abs(x - r.x) + Math.abs(y - r.y) === r.d)) cands.push(x + "," + y);
+    const onPath = new Set(path.map(p => p.join(",")));
+    const cell = Math.min(Math.floor((cv.width - 20) / W.w), Math.floor((cv.height - 20) / W.h)), ox = 10, oy = 10;
+    const ansKey = sol.answer ? sol.answer.join(",") : null;
+    const probeAt = {};
+    for (const r of readings) probeAt[r.x + "," + r.y] = r.d === undefined ? "?" : r.d;
+    for (let y = 0; y < W.h; y++) {
+      const tr = document.createElement("tr");
+      for (let x = 0; x < W.w; x++) {
+        const k = x + "," + y, td = document.createElement("td");
+        td.dataset.x = x; td.dataset.y = y;
+        let fill = "#ffffff";
+        if (W.rocks.has(k)) { fill = "#6b6f78"; td.className = "rock"; }
+        else if (k === ansKey) { fill = "#ffd2cc"; td.className = "answer"; }
+        else if (W.treasure && k === W.treasure.join(",")) { fill = "#c9f0cf"; td.className = "logger"; }
+        else if (known.length && cands.includes(k)) { fill = "#fff2c6"; td.className = "cand"; }
+        else if (onPath.has(k)) { fill = "#dde9fb"; td.className = "path"; }
+        if (k === pos.join(",")) td.classList.add("here");
+        td.textContent = probeAt[k] !== undefined ? String(probeAt[k]) : (k === W.start.join(",") ? "S" : "");
+        tr.appendChild(td);
+        c.fillStyle = fill; c.fillRect(ox + x * cell, oy + y * cell, cell - 1, cell - 1);
+        if (td.textContent) {
+          c.fillStyle = "#13254d"; c.font = `${Math.floor(cell / 2)}px monospace`;
+          c.fillText(td.textContent, ox + x * cell + cell / 3, oy + y * cell + cell * 0.65);
+        }
+      }
+      $("grid").appendChild(tr);
+    }
+    c.strokeStyle = "#13254d"; c.lineWidth = 2; c.beginPath();
+    path.forEach((p, i) => { const px = ox + p[0] * cell + cell / 2, py = oy + p[1] * cell + cell / 2; i ? c.lineTo(px, py) : c.moveTo(px, py); });
+    c.stroke();
+    c.strokeRect(ox + pos[0] * cell + 2, oy + pos[1] * cell + 2, cell - 5, cell - 5);
+    const parts = [];
+    if (sol.error) parts.push(`<span class="warn">${sol.error}</span>`);
+    if (sol.answer) parts.push(`answer (${sol.answer.join(", ")})` + (open(...sol.answer) ? "" : ' <span class="warn">is not an open cell</span>'));
+    else parts.push(`${used}/${W.max} actions, at (${pos.join(", ")}), ${blocked} blocked`);
+    if (used > W.max) parts.push(`<span class="warn">over the budget by ${used - W.max}</span>`);
+    if (known.length) parts.push(`${cands.length} cell(s) fit ${known.length} reading(s)`);
+    if (W.treasure && readings.some(r => r.d === 0)) parts.push("logger found");
+    $("stats").innerHTML = parts.join("; ");
+  }
+
+  $("render").onclick = render;
+  window.addEventListener("message", (e) => {
+    const d = e.data;
+    if (!d || typeof d !== "object" || !("input" in d || "solution" in d)) return;
+    if (typeof d.input === "string") $("input").value = d.input;
+    if (typeof d.solution === "string") $("solution").value = d.solution;
+    const f = d.feedback;
+    $("feedback").textContent = f ? `${f.caseState || ""} ${f.message || ""}` : "";
+    render();
+  });
+  (window.parent !== window ? window.parent : window).postMessage({type: "ccc:sandbox-ready"}, "*");
+})();
+</script>
+</body>
+</html>

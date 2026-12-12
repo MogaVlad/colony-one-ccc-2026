@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{GAME_NAME}} · Cloudflight Coding Contest (mock)</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f2f4f8; color: #1b2433; }
+  header { padding: 10px 20px; background: #13254d; color: #fff; }
+  main { padding: 24px; max-width: 900px; }
+  .modes { display: flex; gap: 16px; margin: 16px 0; }
+  .mode-card { flex: 1; padding: 16px; border: 2px solid #c9d1e0; border-radius: 8px; background: #fff; cursor: pointer; }
+  .mode-card.selected { border-color: #13254d; box-shadow: 0 0 0 2px #13254d33; }
+  #start { padding: 10px 22px; font-size: 16px; }
+</style>
+</head>
+<body>
+<header><b>Cloudflight Coding Contest</b> · Training</header>
+<main>
+  <h1>{{GAME_NAME}}</h1>
+  <p>Practise the 2026 game format on the mock platform.</p>
+  <div class="modes">
+    <div class="mode-card selected" role="button" tabindex="0" data-mode="challenge">
+      <h3>Challenge</h3><p>4 hours, levels unlock one after another.</p></div>
+    <div class="mode-card" role="button" tabindex="0" data-mode="exploration">
+      <h3>Exploration</h3><p>No timer, all levels open.</p></div>
+  </div>
+  <button id="start" type="button">START GAME</button>
+</main>
+{{COOKIE_BANNER}}
+<script>
+let mode = "challenge";
+document.querySelectorAll(".mode-card").forEach(c => c.addEventListener("click", () => {
+  document.querySelectorAll(".mode-card").forEach(x => x.classList.toggle("selected", x === c));
+  mode = c.dataset.mode;
+}));
+document.getElementById("start").addEventListener("click", async () => {
+  const xsrf = decodeURIComponent((document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/) || [])[1] || "");
+  const r = await fetch("/api/training/{{GAME_SLUG}}/start?mode=" + mode, {method: "POST", headers: {"X-XSRF-TOKEN": xsrf}});
+  if (r.status === 401) { location.href = "/login?returnUrl=" + encodeURIComponent(location.pathname); return; }
+  const j = await r.json();
+  location.href = "/contests/" + encodeURIComponent(j.contestName) + "/game";
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,219 @@
+[
+ {
+  "name": "ping_moves_corner",
+  "kind": "actions",
+  "board": ".......K\n........\n........\n........\n........\n........\n........\nP......k\n",
+  "frm": "A1",
+  "want": [
+   "A2",
+   "A3",
+   "B1",
+   "C1"
+  ]
+ },
+ {
+  "name": "ping_no_jump_no_diag_empty",
+  "kind": "actions",
+  "board": "........\n........\n........\n...K....\n...P....\n........\n........\n.......k\n",
+  "frm": "D4",
+  "want": [
+   "C4",
+   "B4",
+   "E4",
+   "F4",
+   "D3",
+   "D2"
+  ]
+ },
+ {
+  "name": "ping_diag_capture_range2",
+  "kind": "actions",
+  "board": "K.......\n........\n.....k..\n........\n...P....\n........\n.p......\n........\n",
+  "frm": "D4",
+  "want": [
+   "C4",
+   "B4",
+   "E4",
+   "F4",
+   "D3",
+   "D2",
+   "D5",
+   "D6",
+   "F6",
+   "B2"
+  ]
+ },
+ {
+  "name": "ping_diag_blocked_first_piece",
+  "kind": "actions",
+  "board": "........\n........\n.....k..\n....K...\n...P....\n........\n........\n........\n",
+  "frm": "D4",
+  "want": [
+   "C4",
+   "B4",
+   "E4",
+   "F4",
+   "D3",
+   "D2",
+   "D5",
+   "D6"
+  ]
+ },
+ {
+  "name": "ping_diag_range3_out",
+  "kind": "actions",
+  "board": "K.......\n......k.\n........\n........\n...P....\n........\n........\n........\n",
+  "frm": "D4",
+  "want": [
+   "C4",
+   "B4",
+   "E4",
+   "F4",
+   "D3",
+   "D2",
+   "D5",
+   "D6"
+  ]
+ },
+ {
+  "name": "ping_no_ortho_capture",
+  "kind": "actions",
+  "board": "K.......\n........\n........\n...k....\n...P....\n........\n........\n........\n",
+  "frm": "D4",
+  "want": [
+   "C4",
+   "B4",
+   "E4",
+   "F4",
+   "D3",
+   "D2"
+  ]
+ },
+ {
+  "name": "kernel_8_neighbours_capture_not_own",
+  "kind": "actions",
+  "board": ".......k\n........\n........\n...Pp...\n...K....\n........\n........\n........\n",
+  "frm": "D4",
+  "want": [
+   "C3",
+   "C4",
+   "C5",
+   "D3",
+   "E3",
+   "E4",
+   "E5"
+  ]
+ },
+ {
+  "name": "kernel_edge",
+  "kind": "actions",
+  "board": ".......k\n........\n........\n........\n........\n........\n........\nK.......\n",
+  "frm": "A1",
+  "want": [
+   "A2",
+   "B1",
+   "B2"
+  ]
+ },
+ {
+  "name": "magenta_ping_moves",
+  "kind": "actions",
+  "board": "k.......\n........\n........\n....p...\n...K....\n........\n........\n........\n",
+  "frm": "E5",
+  "want": [
+   "D5",
+   "C5",
+   "F5",
+   "G5",
+   "E6",
+   "E7",
+   "E4",
+   "E3",
+   "D4"
+  ]
+ },
+ {
+  "name": "safe_ping_diag2",
+  "kind": "safe",
+  "board": "k.......\n........\n.....p..\n........\n...K....\n........\n........\n........\n",
+  "safe1": false,
+  "safe2": false
+ },
+ {
+  "name": "safe_ping_diag3",
+  "kind": "safe",
+  "board": "k.......\n......p.\n........\n........\n...K....\n........\n........\n........\n",
+  "safe1": true,
+  "safe2": true
+ },
+ {
+  "name": "safe_ping_ortho_then_diag",
+  "kind": "safe",
+  "board": ".......k\n........\n...p....\n........\n...K....\n........\n........\n........\n",
+  "safe1": true,
+  "safe2": false
+ },
+ {
+  "name": "safe_own_blocker_gets_eaten",
+  "kind": "safe",
+  "board": "k.......\n........\n.....p..\n....P...\n...K....\n........\n........\n........\n",
+  "safe1": true,
+  "safe2": false
+ },
+ {
+  "name": "safe_magenta_blocker_kernel_unblocks",
+  "kind": "safe",
+  "board": "........\n........\n.....p..\n....k...\n...K....\n........\n........\n........\n",
+  "safe1": false,
+  "safe2": false
+ },
+ {
+  "name": "safe_magenta_ping_blocks_ping",
+  "kind": "safe",
+  "board": "k.......\n......p.\n.....p..\n........\n...K....\n........\n........\n........\n",
+  "safe1": false,
+  "safe2": false
+ },
+ {
+  "name": "safe_kernel_dist2",
+  "kind": "safe",
+  "board": "........\n........\n.....k..\n........\n...K....\n........\n........\n........\n",
+  "safe1": true,
+  "safe2": false
+ },
+ {
+  "name": "safe_kernel_dist3",
+  "kind": "safe",
+  "board": "........\n......k.\n........\n........\n...K....\n........\n........\n........\n",
+  "safe1": true,
+  "safe2": true
+ },
+ {
+  "name": "safe_kernel_adjacent",
+  "kind": "safe",
+  "board": "........\n........\n........\n........\n...Kk...\n........\n........\n........\n",
+  "safe1": false,
+  "safe2": false
+ },
+ {
+  "name": "safe_ping_ortho_dist1_only",
+  "kind": "safe",
+  "board": "........\n........\n........\n...p....\n...K....\n........\n........\n.......k\n",
+  "safe1": true,
+  "safe2": false
+ },
+ {
+  "name": "safe_ping_blocked_by_magenta_kernel_far",
+  "kind": "safe",
+  "board": "........\n........\n........\n........\n........\n..p.....\n.k......\nK.......\n",
+  "safe1": false,
+  "safe2": false
+ },
+ {
+  "name": "safe_won",
+  "kind": "safe",
+  "board": "........\n........\n........\n....p...\n...K....\n........\n........\n........\n",
+  "safe1": true,
+  "safe2": true
+ }
+]

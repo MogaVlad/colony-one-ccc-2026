@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "playwright": {
+      "command": "npx",
+      "args": ["-y", "@playwright/mcp@0.0.83", "--cdp-endpoint", "http://127.0.0.1:9222", "--output-dir", "run/pilot"]
+    }
+  }
+}

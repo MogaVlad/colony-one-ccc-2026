@@ -1,0 +1,170 @@
+# Level 4: the tournament
+
+Level 4 was a live tournament. Every team uploaded one ONNX model, and the server kept playing the models against each other and
+updating a rating. A new upload replaced the old model. There was no "solved": the job was to build a stronger player than everyone
+else before time ran out.
+
+This page covers the game, the models we built, how we decided what to upload, and what we learned.
+
+## The game
+
+Both teams now have all six pieces, placed point-symmetrically ([scene.json](scene.json)).
+
+| Piece | Moves | Captures |
+|---|---|---|
+| Ping | 1–2 tiles straight | diagonally within 2 tiles, moves onto the target |
+| Daemon | up to 3 tiles straight | shoots a piece next to it, or moves onto one 2–3 tiles away |
+| Exploit | knight's jump | by landing on the piece |
+| Trace | 1 tile straight | shoots diagonally at a distance of 2–3 tiles |
+| Ice | up to 2 tiles in any direction | on contact |
+| Kernel | 1 tile in any direction | by moving onto the piece |
+
+A turn is two actions. The bodyguard, firewall and Kernel endgame rules from [level 2](../level-2) apply, and MAGENTA wins every
+tie. The model contract is the one from [level 3](../level-3), with 100 simulations per action instead of 60. The search also adds
+random noise at the root, so the same two models play different games each time.
+
+## How the models developed
+
+Ratings are from the live leaderboard, as written down in our notes during the contest.
+
+| Step | Model | Idea | Live rating |
+|---|---|---|---|
+| 0 | organisers' sample | fixed policy, value 0 | ~1251 |
+| 1 | hand-written network | the level 3 model, no training | ~1460 |
+| 2 | improved hand-written network | better weights | 1618 |
+| 3 | gen2 | first trained residual network | 1776 |
+| 4 | gen5 | more self-play | 1841 |
+| 5 | `ens5_hyb` | gen5 + hand-written knowledge + tactical rules | 1932, peak 1954 |
+| 6 | three further models | each beat the previous one locally | rating fell, we went back to step 5 |
+| 7 | `gen15csym` | later generation + symmetry averaging | ~1978 |
+| 8 | `gen22csym` | stronger generation + symmetry averaging | 2181 |
+| 9 | `r11sym` | larger network, fine-tuned on positions from live games | last upload in our notes |
+
+Our notes stop about an hour before the end of the contest, with `r11sym` playing, so its final rating is not recorded here. We
+finished **7th locally and 22nd worldwide**.
+
+### 1. Hand-written knowledge
+
+The [level 3 network](../level-3) was a useful start: no training, and clearly better than the sample model. Its limit is that it
+only knows what we wrote into it.
+
+### 2. Self-play
+
+The next models follow the AlphaZero idea. A small residual network proposes moves and judges positions, the search improves on those
+proposals, and the network is trained to predict what the search found and who won. Repeating this gives the "generations". We used
+the referee's own search for self-play, so the network trained for exactly the conditions it would meet.
+
+These networks are small. `gen15csym` and `gen22csym` have about 197,000 parameters and take 0.8 MB.
+
+### 3. Combining learned and hand-written knowledge
+
+`ens5_hyb` puts several things in one ONNX graph of 502 nodes:
+
+- the policy of gen5 plus half of the hand-written policy scores;
+- 70 % of the learned value and 30 % of the hand-written one;
+- exact tactical rules, computed inside the graph, that override the network in clear-cut positions.
+
+It beat gen5 in 87 of 144 local games (60 %).
+
+### 4. Symmetry averaging
+
+The rules do not change if the board is mirrored left to right, but a trained network does not answer exactly the same for a position
+and its mirror image. The `sym` models evaluate both and average them. This happens inside the graph, in one pass with a doubled
+batch. It needs no training and adds nothing to the file size: 219 wins in 400 games (54.8 %) against the same network without it.
+
+### 5. Learning from live games
+
+We replayed our live games move by move. The positions where we went wrong, and positions from games of the strongest players, became
+extra training data. That gave `r11sym` (1.07 million parameters, 4.3 MB), which won 161 of 260 games (62 %) against `gen22csym`.
+
+## How we chose what to upload
+
+A bad upload costs rating, so a new model had to pass several checks:
+
+1. **The official validator**, for format, size and speed.
+2. **A match against the current model.** We used an arena with the referee's own search settings and alternating sides, and stopped
+   once the result was statistically clear (a sequential probability ratio test). It takes about 190 games to tell a 60 % player from
+   an equal one, so a 12–8 result means very little.
+3. **Games against stand-ins**: hand-written opponents that copy the habits of strong live players.
+4. **A trial period.** We watched roughly the first ten live games and went back if the model did clearly worse.
+
+Checks 3 and 4 were added after step 6 in the table. Three uploads in a row had beaten their predecessor locally and then lost
+rating. Strength is not transitive: A beats B and B beats C does not mean that A beats C, and a model tuned against its own
+relatives can get worse against everyone else.
+
+## What we learned about the game
+
+From replaying 81 of our live games:
+
+- **Pieces are lost to combinations, not to carelessness.** 86 % of enemy captures (310 of 361) hit a piece that was not under attack
+  when the turn began. The same enemy piece moved with the first action and captured with the second.
+- **Moving the Kernel early goes badly.** We won 15 of 34 games where our Kernel moved in the first two rounds and 32 of 47 where it
+  did not. This is a correlation, not proof. `r11sym_k12` tests the idea by marking down early Kernel moves.
+- **Breaking the last bodyguard can lose the game.** If the guard was the enemy's last other piece, only the Kernels may remain and
+  the endgame rule decides at once. Eleven games ended that way, and MAGENTA won eight of them.
+- **The side matters.** Between trained models CYAN, who moves first, won 57 % of local games (229 of 400).
+
+What did not help: adjusting the confidence of the outputs, using a different network for each side, and adding more hand-written
+rules to the stronger networks.
+
+## The models in this folder
+
+All of them are in [models/](models).
+
+| File | Size | What it is |
+|---|---|---|
+| `ens5_hyb.onnx` | 4.5 MB | gen5 + hand-written knowledge + tactical rules; played live |
+| `gen15csym.onnx` | 0.8 MB | self-play + symmetry; played live |
+| `gen22csym.onnx` | 0.8 MB | self-play + symmetry; played live, best recorded rating |
+| `r11sym.onnx` | 4.3 MB | fine-tuned on live positions + symmetry; last upload in our notes |
+| `r11sym_k12.onnx` | 4.3 MB | `r11sym` with early Kernel moves marked down; not uploaded |
+| `r12sym.onnx` | 4.3 MB | successor of `r11sym`; won 36 of 80 against it, so not uploaded |
+| `big1sym.onnx` | 1.9 MB | a different network trained from scratch; tests not finished |
+| `ens2sym.onnx` | 5.1 MB | average of two networks; tests not finished |
+
+### How they compare
+
+We ran all of them against each other again for this write-up: 20 games per pair, alternating sides, 100 simulations, 900 games in
+total. "Hand-written" is the level 3 model.
+
+| Model | Games won | Win rate | Elo in this table |
+|---|---|---|---|
+| `r12sym` | 146 / 180 | 81 % | 1958 |
+| `big1sym` | 135 / 180 | 75 % | 1895 |
+| `r11sym` | 124 / 180 | 69 % | 1837 |
+| `r11sym_k12` | 124 / 180 | 69 % | 1837 |
+| `ens2sym` | 109 / 180 | 61 % | 1759 |
+| `gen22csym` | 104 / 180 | 58 % | 1732 |
+| `gen15csym` | 96 / 180 | 53 % | 1688 |
+| `ens5_hyb` | 41 / 180 | 23 % | 1140 |
+| hand-written | 16 / 180 | 9 % | 673 |
+| greedy bot | 5 / 180 | 3 % | 482 |
+
+These Elo numbers only compare the rows with each other, not with the live leaderboard.
+
+The table shows how uncertain such comparisons are. `r12sym` comes first and beat `r11sym` 14–6 here, but during the contest it won
+only 36 of 80 against it. Together that is 50 of 100, so there is no clear difference between the two. The large steps are
+reliable: the seven `sym` models won 138 of their 140 games against `ens5_hyb`, our best model halfway through.
+
+## Run it
+
+From the root of the repository:
+
+```bash
+pip install numpy onnx onnxruntime psutil
+
+# watch one game, board by board
+python tools/replay.py level-4/models/r11sym.onnx greedy --level 4
+
+# a match between two models
+python tools/arena.py level-4/models/r11sym.onnx --opp level-4/models/gen22csym.onnx --side both --level 4 --games 40
+
+# every model against every other
+python tools/ladder.py level-4/models/*.onnx --games 10
+```
+
+## What is missing
+
+The final models are here, but the scripts that trained and combined them are not. They lived on the contest machine and were never
+committed. What remains is the hand-written network, the early network and the trainer in [level-3](../level-3), and the finished
+ONNX files, which can be opened in [Netron](https://netron.app).
