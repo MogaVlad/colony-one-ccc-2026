@@ -1,7 +1,7 @@
 """Level 1 tests: python level-1/tests/test_level1.py
 
 1. the reference engine (rules.py) agrees with the hand-derived cases in cases.json;
-2. solve.py and policy.py clear the real first scene of the level and 40 generated ones: the turn must be legal and leave
+2. solve.py and policy.py clear the three real scenes of the level and 40 generated ones: the turn must be legal and leave
    the CYAN Kernel safe from every MAGENTA two-action reply, as judged by the independent reference engine."""
 import sys
 from pathlib import Path
@@ -14,7 +14,7 @@ import policy  # noqa: E402
 import rules as R  # noqa: E402
 import solve  # noqa: E402
 
-SCENE_1 = "........\n........\nK.......\n....k...\n........\n........\n........\n...p....\n"
+BOARDS = sorted((HERE / "boards").glob("scene-*.txt"))  # the three positions recorded from the live level
 
 
 def render(board):
@@ -40,7 +40,7 @@ def play_policy(text):
 
 
 def main():
-    scenes = [("scene-1", SCENE_1)] + [(f"gen-{s}", gen.gen(s, s % 3)) for s in range(1, 41)]
+    scenes = [(p.stem, p.read_text()) for p in BOARDS] + [(f"gen-{s}", gen.gen(s, s % 3)) for s in range(1, 41)]
     bad = 0
     for case in make_cases.CASES:
         ok, got = make_cases.check(case)

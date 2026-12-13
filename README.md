@@ -1,10 +1,23 @@
 # Colony: One
 
 Our team's solutions for **Colony: One**, the challenge of the Data/AI track at the 42nd Cloudflight Coding Contest (CCC), 23 October
-2026. We finished **7th locally and 22nd worldwide**.
+2026. Our team, Trei patrate, finished **22nd of 382 worldwide and 7th locally**, at the Cluj-Napoca venue
+([official results](https://codingcontest.org/hall-of-fame)).
 
-Colony: One is a two-player strategy game on an 8×8 board that shrinks as the game goes on. Over four hours the contest goes from
-solving single positions, to playing full games, to a live tournament between neural networks.
+## The game
+
+In the year 62226 the universe is full. The last free place is a virtual world at the edge of a black hole, and only one intelligence
+may enter. You are Kernel-76, and you are not the only one at the door.
+
+Behind the story is a two-player strategy game, a bit like chess on a board that shrinks:
+
+- Two teams, CYAN and MAGENTA, play on 8×8 tiles. A turn is **two actions**, not one.
+- You win by capturing the enemy **Kernel**. A piece next to its own Kernel acts as a bodyguard and is destroyed in its place.
+- After rounds 8, 16, 24 and 26 the **firewall** removes the outer ring of the board and everything on it, so no game lasts forever.
+- There are six kinds of pieces, added level by level: Kernel, Ping, Exploit, Daemon, Trace and Ice.
+
+The contest lasts four hours. It starts with single positions, moves on to full games, and ends in a live tournament where the
+teams' neural networks play each other. Each level's README explains the rules that are new on that level.
 
 ## Try it in two minutes
 
@@ -52,10 +65,11 @@ Each folder has its own README. [Level 4](level-4) is where most of the contest 
 
 ## Team
 
-Naomi, Bogdan and Vlad.
+Naomi ([@mnaomii](https://github.com/mnaomii)), Bogdan ([@Bogzx](https://github.com/Bogzx)) and Vlad
+([@MogaVlad](https://github.com/MogaVlad)).
 
-This is a cleaned-up and documented copy of our contest repository. We worked through Bogdan's account during the contest, which is
-why the original only has commits from him.
+This is a cleaned-up and documented copy of our contest repository, [Bogzx/ccc-26](https://github.com/Bogzx/ccc-26) (private). We
+worked through Bogdan's account during the contest, which is why the original only has commits from him.
 
 ## Licence
 

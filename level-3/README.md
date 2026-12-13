@@ -1,9 +1,34 @@
 # Level 3: a model instead of a program
 
-**Task.** Upload a neural network in ONNX format that wins one match as CYAN against a greedy bot. The bot takes the most valuable
-capture available and otherwise moves at random. The server does not run your code, only your model, inside its own tree search.
+**Task.** Train a model, upload it and win one match as CYAN against a greedy bot.
 
-Each team has a Kernel, a Ping and an Exploit (a knight's jump).
+## The game on this level
+
+MAGENTA now sends a stronger opponent, and both teams get a new piece:
+
+| Piece | Moves | Captures |
+|---|---|---|
+| Exploit (E) | an L-shaped jump like a chess knight, over any piece | by landing on an enemy piece |
+
+The pieces from [level 1](../level-1) and the rules from [level 2](../level-2) still apply. If several guards stand next to a Kernel,
+the Ping is destroyed before the Exploit.
+
+The starting position is the same for both sides, rotated by 180 degrees. `c` is CYAN, our side, and `m` is MAGENTA:
+
+```
+8 .. .. .. .. .. .. .. mK
+7 .. .. .. .. mE .. .. ..
+6 .. .. .. .. .. .. .. ..
+5 .. .. .. .. .. .. mP ..
+4 .. cP .. .. .. .. .. ..
+3 .. .. .. .. .. .. .. ..
+2 .. .. .. cE .. .. .. ..
+1 cK .. .. .. .. .. .. ..
+  A  B  C  D  E  F  G  H
+```
+
+The big change is how you play. You no longer send moves or code, only a neural network in ONNX format. The server runs the game and
+the search, and asks your network for advice. The greedy bot takes the most valuable capture available and otherwise moves at random.
 
 ## What the model has to do
 

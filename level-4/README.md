@@ -8,7 +8,20 @@ This page covers the game, the models we built, how we decided what to upload, a
 
 ## The game
 
-Both teams now have all six pieces, placed point-symmetrically ([scene.json](scene.json)).
+Both teams now have all six pieces. Daemon, Trace and Ice are new. The starting position is the same for both sides, rotated by 180
+degrees ([scene.json](scene.json)). `c` is CYAN and `m` is MAGENTA:
+
+```
+8 .. .. .. .. .. mD .. mK
+7 .. .. .. .. mE .. mI ..
+6 .. .. .. .. .. .. .. mT
+5 .. .. .. .. .. .. mP ..
+4 .. cP .. .. .. .. .. ..
+3 cT .. .. .. .. .. .. ..
+2 .. cI .. cE .. .. .. ..
+1 cK .. cD .. .. .. .. ..
+  A  B  C  D  E  F  G  H
+```
 
 | Piece | Moves | Captures |
 |---|---|---|
@@ -19,8 +32,18 @@ Both teams now have all six pieces, placed point-symmetrically ([scene.json](sce
 | Ice | up to 2 tiles in any direction | on contact |
 | Kernel | 1 tile in any direction | by moving onto the piece |
 
-A turn is two actions. The bodyguard, firewall and Kernel endgame rules from [level 2](../level-2) apply, and MAGENTA wins every
-tie. The model contract is the one from [level 3](../level-3), with 100 simulations per action instead of 60. The search also adds
+How the pieces differ in practice:
+
+- **Daemon and Trace shoot.** They destroy a piece without moving. The Daemon does this to its neighbours; the Trace hits from further
+  away, but cannot shoot at a piece right next to it.
+- **The Exploit jumps**, so nothing can block it.
+- **Ice** is the most flexible piece and the one our hand-written model values highest.
+- **Guards fall in a fixed order**: Ping, Exploit, Trace, Daemon, Ice.
+
+A turn is still two actions, so most attacks come as a pair: one action to get into position and one to capture. The bodyguard,
+firewall and Kernel endgame rules from [level 2](../level-2) apply, and MAGENTA wins every tie to make up for CYAN moving first.
+
+The model contract is the one from [level 3](../level-3), with 100 simulations per action instead of 60. The search also adds
 random noise at the root, so the same two models play different games each time.
 
 ## How the models developed
@@ -40,8 +63,9 @@ Ratings are from the live leaderboard, as written down in our notes during the c
 | 8 | `gen22csym` | stronger generation + symmetry averaging | 2181 |
 | 9 | `r11sym` | larger network, fine-tuned on positions from live games | last upload in our notes |
 
-Our notes stop about an hour before the end of the contest, with `r11sym` playing, so its final rating is not recorded here. We
-finished **7th locally and 22nd worldwide**.
+Our notes stop about an hour before the end of the contest, with `r11sym` playing. The
+[official results](https://codingcontest.org/hall-of-fame) list our team, Trei patrate, with a final rating of 2177: **22nd of 382
+worldwide and 7th at our venue in Cluj-Napoca**.
 
 ### 1. Hand-written knowledge
 
