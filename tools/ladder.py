@@ -1,7 +1,7 @@
 """Round-robin ladder: every model against every other (+ GreedyAgent), sides alternated, fixed seeds, Bradley-Terry Elo.
 
   python tools/ladder.py level-4/models/*.onnx [--level 4] [--games 10] [--sims N] [--jobs 8] [--no-greedy] [--out FILE]"""
-import argparse, math, sys, time
+import argparse, glob, math, sys, time
 from multiprocessing import Pool
 from pathlib import Path
 
@@ -34,7 +34,8 @@ def main():
     ap.add_argument("--no-greedy", action="store_true"); ap.add_argument("--out")
     a = ap.parse_args()
     a.sims = a.sims or arena.SIMS[a.level]
-    ms = {Path(m).stem: str(Path(m).resolve()) for m in a.models}
+    paths = [p for m in a.models for p in (sorted(glob.glob(m)) or [m])]  # PowerShell does not expand *.onnx itself
+    ms = {Path(p).stem: str(Path(p).resolve()) for p in paths}
     names = list(ms) + ([] if a.no_greedy else ["greedy"])
     jobs, meta = [], []
     for i, x in enumerate(names):

@@ -74,11 +74,8 @@ only knows what we wrote into it.
 
 ### 2. Self-play
 
-The next models follow the AlphaZero idea. A small residual network proposes moves and judges positions, the search improves on those
-proposals, and the network is trained to predict what the search found and who won. Repeating this gives the "generations". We used
-the referee's own search for self-play, so the network trained for exactly the conditions it would meet.
-
-These networks are small. `gen15csym` and `gen22csym` have about 197,000 parameters and take 0.8 MB.
+From gen2 on, the models learned by playing against themselves. Each round of this is one "generation". The details are in
+[How we trained the models](#how-we-trained-the-models).
 
 ### 3. Combining learned and hand-written knowledge
 
@@ -98,8 +95,49 @@ batch. It needs no training and adds nothing to the file size: 219 wins in 400 g
 
 ### 5. Learning from live games
 
-We replayed our live games move by move. The positions where we went wrong, and positions from games of the strongest players, became
-extra training data. That gave `r11sym` (1.07 million parameters, 4.3 MB), which won 161 of 260 games (62 %) against `gen22csym`.
+Self-play only shows a network its own style. The next step was to train on positions from real tournament games as well. That gave
+`r11sym`, which won 161 of 260 games (62 %) against `gen22csym`.
+
+## How we trained the models
+
+All training happened during the contest. The first trained network was playing live about 20 minutes after level 4 opened, and
+`gen22csym` followed an hour and 40 minutes later.
+
+### The network
+
+All trained models are small residual networks, the same family as AlphaZero's. They read the 16 input planes with 3×3 convolutions
+and end in two outputs: scores for the possible moves (policy) and one number for who is winning (value).
+
+| Model | Channels | Residual blocks | Parameters |
+|---|---|---|---|
+| `gen15csym`, `gen22csym` | 48 | 4 | 197,000 |
+| `big1sym` | 64 | 6 | 478,000 |
+| `r11sym`, `r12sym` | 80 | 8 | 1,075,000 |
+
+The 5 MiB upload limit leaves room for about 1.3 million parameters, so file size was a tighter limit than speed.
+
+`r11sym` and `r12sym` also have separate final layers for CYAN and MAGENTA. The two sides need different play: MAGENTA wins every tie
+and can afford to wait, while CYAN has to attack.
+
+### The training steps
+
+1. **Distillation.** Starting self-play from random moves is slow. The first network instead learned to copy a search, which is slower
+   but stronger than the network alone.
+2. **Self-play.** The network plays against itself with the referee's own tree search. The search looks ahead, so the move it settles
+   on is usually better than the network's first guess. For each position the network is then trained to predict two things: which
+   moves the search preferred, and who won the game.
+3. **Repeat.** The improved network plays the next games, which gives better training data. Each generation had to prove itself
+   against earlier ones and the greedy bot.
+4. **Fine-tuning on live games.** For the `r` models we replayed our live games and added three kinds of positions: ordinary ones from
+   our games, the ones where we made a mistake, and ones from the strongest teams' games. For `r12sym`, the newest self-play data was mixed
+   in too.
+5. **An optimistic policy.** In the `r` models, positions that ended better than the network expected count more in training. This
+   pushes it towards moves with hidden potential. The idea comes from KataGo, a strong open-source Go program.
+6. **Export.** The finished PyTorch network is converted to ONNX, wrapped with the symmetry averaging described above, and checked with
+   the organisers' validator.
+
+An early version of the network and its export is in [level-3/experiments/alphazero-net](../level-3/experiments/alphazero-net), and a
+small data generator and trainer is in [level-3/experiments/value-net](../level-3/experiments/value-net).
 
 ## How we chose what to upload
 
@@ -133,7 +171,7 @@ rules to the stronger networks.
 
 ## The models in this folder
 
-All of them are in [models/](models).
+All of them are in [models/](models). You can look inside them with [Netron](https://netron.app).
 
 | File | Size | What it is |
 |---|---|---|
@@ -186,9 +224,3 @@ python tools/arena.py level-4/models/r11sym.onnx --opp level-4/models/gen22csym.
 # every model against every other
 python tools/ladder.py level-4/models/*.onnx --games 10
 ```
-
-## What is missing
-
-The final models are here, but the scripts that trained and combined them are not. They lived on the contest machine and were never
-committed. What remains is the hand-written network, the early network and the trainer in [level-3](../level-3), and the finished
-ONNX files, which can be opened in [Netron](https://netron.app).
